@@ -1,3 +1,5 @@
+# Deprecation Notice
+This repository is deprecated. Use [SHSUnderground/shso-server-docker](https://github.com/SHSUnderground/shso-server-docker) instead.
 # shso-server-docker
 A repo to easily create a private server to play SHSO using Docker and Docker Compose.
 # Contact
