@@ -1,48 +1,83 @@
-# Deprecation Notice
-This repository is deprecated. Use [SHSUnderground/shso-server](https://github.com/SHSUnderground/shso-server) instead.
-# shso-server-docker
-A repo to easily create a private server to play SHSO using Docker and Docker Compose.
-# Contact
-## Support
-For any help with any in-game issues go to the official server below:  
-<a href="https://discord.gg/cVSYeVa2Gg"><img src="https://discordapp.com/api/guilds/735244842921099427/widget.png?style=banner3" alt="Support Server"></a>
-## Dev Discussion
-Go to `#development-only` in the community server below:  
-<a href="https://discord.gg/PH54Utcm5Y"><img src="https://discordapp.com/api/guilds/895805639979331635/widget.png?style=banner3" alt="Community Server"></a>
-# Installation
-## Easy way:
-- Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and restart.
-- Download the repo (Code button -> Download ZIP) or from [here](https://github.com/SHSUnderground/shso-server-docker/archive/refs/heads/master.zip).
-- Extract it into a folder somewhere easily accessible.
-- Download download ZIP from this [SHSUnderground/shso-server](https://github.com/SHSUnderground/shso-server/archive/refs/heads/master.zip).
-- Extract `shso-server-master` into `shso-server-docker-master`.
-- Rename `shso-server-master` into `shso-server`.
-- Double click on `start`/`start.bat` whenever you want to start it, to close simply close the window.
-- To be able to delete the server files from Docker, double click on `unload`/`unload.bat` and then:
-  -  Open Docker Desktop from the start menu.
-  -  Go to the Volumes tab.
-  -  Select all (or just anything that starts with `shso` if you already used Docker before, otherwise select all).
-  -  Delete everything.
-  -  Repeat for the Images tab.
-## Proper way:
-### Setup
-Clone the repo, change into the newly created directory, and then set up via Docker Compose:
-```
-git clone --recurse-submodules https://github.com/SHSUnderground/shso-server-docker
+# SHSO Server with Docker
+
+This fork runs a local Super Hero Squad Online server with Docker Compose. It includes fixes for Windows startup, MySQL authentication, game login, and stale player records during hero spawning.
+
+## Start the server
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. With Git installed, run these commands from PowerShell or a terminal.
+
+```sh
+git clone --recurse-submodules https://github.com/dogancemd/shso-server-docker.git
 cd shso-server-docker
-docker compose up
+docker compose up -d --build
 ```
-### Complete shutdown and remove the container
+
+The submodule pins the server version that matches this Docker setup. If you already cloned without submodules, run `git submodule update --init --recursive` in the repository.
+
+Check the containers and follow the game server logs.
+
+```sh
+docker compose ps
+docker compose logs -f shsoserver
 ```
+
+The first launch builds the server image and initializes MySQL. Wait until the game and notification servers both report `Server is up and running!`. Press `Ctrl+C` to stop following the logs.
+
+## Connect the Windows game client
+
+These settings were tested with the SHSO 18.5.6 client. In your game installation, open `Game/Win64/shso_Data/AssetBundles/Configuration/servers.xml` and edit the profile selected by `<environment>`. For local play, set the resources, logreport, and content servers and the webcontent serverpath to `127.0.0.1`.
+
+In that profile's `<smartfox>` section, use these values.
+
+```xml
+<smartfox>
+  <custom_notification>127.0.0.1:9389</custom_notification>
+  <custom_game>127.0.0.1:9339</custom_game>
+</smartfox>
+```
+
+Open the game and choose a sample account. Both accounts use the password `password`.
+
+| Username | Account |
+| --- | --- |
+| `User` | Standard sample account |
+| `Super_User` | Sample account with level 40 heroes |
+
+## Stop and restart
+
+```sh
 docker compose down
+docker compose up -d
 ```
-### Starting it again
-Open a terminal in the same directory `shso-server-docker` then run:
+
+The database lives in a named Docker volume and survives these commands.
+
+## Update an existing installation
+
+After pulling changes from this fork, sync the submodule URL, update the checkout, and restart the stack.
+
+```sh
+git submodule sync --recursive
+git submodule update --init --recursive
+docker compose up -d --build
 ```
-docker compose up
+
+If you keep a database volume created before this fork's authentication fix and startup logs show `Unable to load authentication plugin 'caching_sha2_password'`, apply the bundled authentication script to that volume. Start MySQL from the repository directory.
+
+```powershell
+docker compose up -d shsodb
 ```
-# Game
-- Remember to download the public game build from the official server (linked above) or build your private build.
-- Edit the IP and set it to `127.0.0.1` in the game directory's `AssetBundles\Configuration\server.xml`.
-- Log in with username: `User` and password: `password`.
-- For heroes at level 40, log in with username: `Super_User` and password: `password`.
+
+Once MySQL is ready, run these commands in PowerShell.
+
+```powershell
+Get-Content -Raw .\shsoserver\mysql-auth.sql |
+    docker compose exec -T shsodb sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
+docker compose up -d --build
+```
+
+## Community
+
+- [SHSO support Discord](https://discord.gg/cVSYeVa2Gg)
+- [SHSO development Discord](https://discord.gg/PH54Utcm5Y)
+- [Upstream SHSO server](https://github.com/SHSUnderground/shso-server)
